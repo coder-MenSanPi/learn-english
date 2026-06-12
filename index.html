@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b0f1a" />
+  <title>英语学习助手</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="aurora" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="records-backdrop" id="recordsBackdrop" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <aside class="glass records-sidebar" id="recordsSidebar">
+      <div class="records-head">
+        <h2>对话记录</h2>
+        <div class="records-head-actions">
+          <button type="button" class="btn btn-sm btn-save-session">保存对话</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnNewConversation">新建对话</button>
+        </div>
+      </div>
+      <p class="records-hint">解析翻译、学习生词后会自动保存；也可随时点「保存对话」。结束后 DeepSeek 自动总结命名。</p>
+      <div id="recordsList" class="records-list">
+        <p class="records-empty">暂无对话，点击「新建对话」开始</p>
+      </div>
+    </aside>
+
+  <div class="app">
+    <header class="glass header">
+      <button type="button" class="btn btn-ghost btn-icon mobile-only" id="btnToggleRecords" aria-label="对话记录">☰</button>
+      <div class="brand">
+        <span class="brand-icon">✦</span>
+        <div>
+          <h1>英语学习助手</h1>
+          <p class="subtitle">划选生词 · 逐句跟读 · 倍速重复</p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon" id="btnSettings" aria-label="设置">⚙</button>
+    </header>
+
+    <main class="main-grid">
+      <section class="glass panel content-panel">
+        <div class="panel-head">
+          <h2>阅读</h2>
+          <div class="panel-head-actions">
+            <button type="button" class="btn btn-sm btn-save-session">保存对话</button>
+            <button type="button" class="btn btn-sm" id="btnLoadSample">加载示例</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btnParse">解析并翻译</button>
+          </div>
+        </div>
+        <textarea
+          id="textInput"
+          class="text-input-zone"
+          placeholder="粘贴英文文本，解析后在下方阅读区划选生词..."
+          rows="5"
+        ></textarea>
+        <div id="reader" class="reader empty">
+          <p class="empty-msg">解析文本后显示英文与中文对照，在英文段落中划选生词</p>
+        </div>
+        <div class="reader-toolbar">
+          <span class="hint">点击或滑动划选生词（手机可长按滑动）</span>
+          <div class="reader-meta">
+            <span id="selectionCount">已选 0 个生词</span>
+            <button type="button" class="btn btn-sm btn-ghost" id="btnClearReaderSelection">取消划选</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btnClearSelection">清空划选</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass panel learn-panel">
+        <div class="panel-head">
+          <h2>学习区</h2>
+          <span id="progressLabel" class="hint">未开始</span>
+        </div>
+
+        <div id="vocabCards" class="vocab-cards hidden"></div>
+
+        <div id="learnPlaceholder" class="learn-placeholder">
+          1. 划选生词 → 2. 学习生词 → 3. 听力练习
+        </div>
+
+        <div class="controls">
+          <button type="button" class="btn btn-primary" id="btnLearnWords">学习生词</button>
+          <button type="button" class="btn btn-primary" id="btnStart">听力练习</button>
+          <button type="button" class="btn" id="btnPause" disabled>暂停</button>
+          <button type="button" class="btn" id="btnPrev" disabled>上一句</button>
+          <button type="button" class="btn" id="btnNext" disabled>下一句</button>
+        </div>
+
+        <div id="statusBar" class="status-bar">
+          <span id="statusText">就绪</span>
+          <span id="ttsBadge" class="badge">TTS: 检测中</span>
+        </div>
+      </section>
+    </main>
+  </div>
+  </div>
+
+  <aside id="settingsDrawer" class="drawer" aria-hidden="true">
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <div class="drawer-panel glass">
+      <div class="drawer-head">
+        <h2>设置</h2>
+        <button type="button" class="btn btn-ghost" id="btnCloseSettings">✕</button>
+      </div>
+
+      <form id="settingsForm" class="settings-form">
+        <fieldset>
+          <legend>DeepSeek</legend>
+          <p class="settings-tip">API Key 在服务端 <code>.env</code> 中配置（<code>DEEPSEEK_API_KEY</code>），不会暴露给浏览器。</p>
+          <label>
+            Model
+            <input type="text" id="deepseekModel" value="deepseek-v4-pro" />
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="deepseekThinking" />
+            开启思考模式（v4 模型，默认关闭）
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>语音合成 (TTS)</legend>
+          <label>
+            TTS 引擎
+            <select id="ttsEngine">
+              <option value="volcengine">火山引擎</option>
+              <option value="minimax">MiniMax</option>
+            </select>
+          </label>
+          <label>
+            语速
+            <input type="number" id="ttsSpeed" min="0.5" max="2" step="0.1" value="1" />
+            <span class="settings-tip">0.5 慢 · 1.0 正常 · 2.0 快</span>
+          </label>
+          <label>
+            语调
+            <input type="number" id="ttsPitch" min="-12" max="12" step="1" value="0" />
+            <span class="settings-tip">-12 低沉 · 0 原音 · 12 明亮</span>
+          </label>
+        </fieldset>
+
+        <fieldset id="minimaxTtsFieldset">
+          <legend>MiniMax TTS</legend>
+          <p class="settings-tip">API Key 在服务端 <code>.env</code> 中配置（<code>MINIMAX_API_KEY</code>），经 server.py 代理转发。</p>
+          <label>
+            模型
+            <select id="minimaxModel">
+              <option value="speech-2.8-hd">speech-2.8-hd</option>
+              <option value="speech-2.8-turbo">speech-2.8-turbo</option>
+              <option value="speech-2.6-hd">speech-2.6-hd</option>
+              <option value="speech-2.6-turbo">speech-2.6-turbo</option>
+            </select>
+          </label>
+          <label>
+            英文音色 (voice_id)
+            <select id="minimaxSpeaker">
+              <option value="English_magnetic_voiced_man">Magnetic Man · 男声</option>
+              <option value="English_radiant_girl">Radiant Girl · 女声</option>
+              <option value="English_compelling_lady1">Compelling Lady · 女声</option>
+            </select>
+          </label>
+          <label>
+            中文讲解音色
+            <select id="minimaxSpeakerZh">
+              <option value="Chinese (Mandarin)_Lyrical_Voice">Lyrical Voice · 女声</option>
+              <option value="Chinese (Mandarin)_HK_Flight_Attendant">HK Flight Attendant · 女声</option>
+            </select>
+          </label>
+        </fieldset>
+
+        <fieldset id="volcTtsFieldset">
+          <legend>火山引擎 TTS</legend>
+          <p class="settings-tip">凭证在服务端 <code>.env</code> 中配置（<code>VOLC_APP_ID</code> + <code>VOLC_ACCESS_KEY</code> 或 <code>VOLC_API_KEY</code>），经 server.py 代理转发。</p>
+          <label>
+            X-Api-Resource-Id
+            <input type="text" id="volcResourceId" value="seed-tts-2.0" />
+          </label>
+          <label>
+            英文音色 (speaker)
+            <select id="volcSpeaker">
+              <option value="en_female_stokie_uranus_bigtts">Stokie · 女声美式</option>
+              <option value="en_female_dacey_uranus_bigtts">Dacey · 女声美式</option>
+              <option value="en_male_tim_uranus_bigtts">Tim · 男声美式</option>
+            </select>
+          </label>
+          <label>
+            中文讲解音色
+            <select id="volcSpeakerZh">
+              <option value="zh_female_xiaohe_uranus_bigtts">小何 · 女声</option>
+              <option value="zh_female_vv_uranus_bigtts">Vivi · 女声</option>
+              <option value="zh_male_yunzhou_uranus_bigtts">云舟 · 男声</option>
+            </select>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>倍速重复次数</legend>
+          <label>
+            0.5× 重复
+            <input type="number" id="repeat05" min="0" max="10" value="2" />
+          </label>
+          <label>
+            0.7× 重复
+            <input type="number" id="repeat07" min="0" max="10" value="2" />
+          </label>
+          <label>
+            1.0× 重复
+            <input type="number" id="repeat10" min="0" max="10" value="1" />
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>其他</legend>
+          <label>
+            句间停顿 (ms)
+            <input type="number" id="sentenceGap" min="0" max="5000" value="600" />
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="speakWords" checked />
+            讲解时先朗读英文，再朗读中文释义
+          </label>
+        </fieldset>
+
+        <div class="drawer-actions">
+          <button type="submit" class="btn btn-primary">保存设置</button>
+          <button type="button" class="btn btn-ghost" id="btnTestTts">测试 TTS</button>
+        </div>
+      </form>
+    </div>
+  </aside>
+
+  <script src="store.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
